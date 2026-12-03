@@ -321,7 +321,7 @@ jobs:
 
   build_release:
     name: Build project in release
-    needs: [prepare, clippy_release, test, test_android]
+    needs: [prepare, clippy_release]
     if: needs.prepare.outputs.run_full == 'true' && github.event_name != 'pull_request'
     runs-on: ${{ matrix.os }}
     strategy:
@@ -356,7 +356,7 @@ jobs:
       - run: rustup update ${{ env.CI_RUST_TOOLCHAIN_VER }} && rustup default ${{ env.CI_RUST_TOOLCHAIN_VER }}
       - uses: Swatinem/rust-cache@v2
       - name: Build release
-        run: cargo build --release -p pumpkin --features plugin-v0_2
+        run: cargo build --release --locked -p pumpkin --features plugin-v0_2
       - name: Prepare artifact
         shell: bash
         run: |
@@ -372,7 +372,7 @@ jobs:
 
   build_android_release:
     name: Build project in release for Android AArch64
-    needs: [prepare, clippy_release, test, test_android]
+    needs: [prepare, clippy_release]
     if: needs.prepare.outputs.run_full == 'true' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     env:
@@ -407,7 +407,7 @@ jobs:
     name: Update canary release
     permissions:
       contents: write
-    needs: [build_release, build_android_release]
+    needs: [build_release, build_android_release, test, test_android]
     runs-on: ubuntu-latest
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     steps:

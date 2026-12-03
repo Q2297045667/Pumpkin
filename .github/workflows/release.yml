@@ -24,6 +24,7 @@ jobs:
     name: Build & Sign Release
     runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
         include:
           - os: ubuntu-latest
@@ -50,13 +51,23 @@ jobs:
           submodules: recursive
 
       - run: rustup update stable && rustup default stable
+      - &plugin_branch_build_settings
+        name: Use CI release settings for the plugin branch
+        if: github.ref == 'refs/heads/build/plugin-v0_2'
+        shell: bash
+        run: |
+          {
+            echo "CARGO_BUILD_JOBS=2"
+            echo "CARGO_PROFILE_RELEASE_LTO=off"
+            echo "CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16"
+          } >> "$GITHUB_ENV"
       - uses: Swatinem/rust-cache@v2
         with:
           key: ${{ matrix.arch }}
 
       - name: Build Release
         shell: bash
-        run: cargo build --release -p pumpkin --features plugin-v0_2
+        run: cargo build --release --locked -p pumpkin --features plugin-v0_2
 
       - name: Prepare artifacts
         shell: bash
@@ -144,6 +155,7 @@ jobs:
           ndk-version: r30
       - name: Install cargo-ndk
         run: cargo install cargo-ndk
+      - *plugin_branch_build_settings
       - uses: Swatinem/rust-cache@v2
       - name: Build Release with cargo ndk
         env:
